@@ -1,6 +1,8 @@
 name: Update profile art
 
 "on":
+  schedule:
+    - cron: "13 */3 * * *"   # every 3 hours
   workflow_dispatch: {}
 
 permissions:
@@ -17,9 +19,10 @@ jobs:
       - run: pip install -r scripts/requirements.txt
       - run: GITHUB_USERNAME=aneeqakazmi137 python scripts/fetch_contributions.py
         env:
-          # Needs a personal access token stored as PROFILE_TOKEN to include
-          # private contributions. Without it the script falls back to public data.
+          # Personal access token for the account. Needed to include private
+          # contributions, so the graph matches the GitHub profile graph.
           GITHUB_TOKEN: ${{ secrets.PROFILE_TOKEN }}
+          REQUIRE_TOKEN: "1"
       - run: python scripts/render_heatmap_svg.py
       - run: python scripts/render_streak_svg.py
       - uses: stefanzweifel/git-auto-commit-action@v5

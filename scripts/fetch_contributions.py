@@ -114,20 +114,18 @@ def parse_days(html):
 
 
 def compute_stats(days):
-    today = date.today().isoformat()
-    # Drop future days (e.g. the last column of the calendar can extend past today).
-    past = [d for d in days if d["date"] <= today]
-    if not past:
-        past = days
+    # Use the calendar as GitHub returns it (it ends today in the user's timezone).
+    past = days
 
     total = sum(d["count"] for d in past)
 
-    # current streak: consecutive days with count > 0 ending today or yesterday
+    # current streak: consecutive days with count > 0 ending today or yesterday.
+    # The last calendar day is today, so if it has no contributions yet, skip it.
     current_streak = 0
     current_start = None
     current_end = None
     walk = list(past)
-    if walk and walk[-1]["count"] == 0 and walk[-1]["date"] == today:
+    if walk and walk[-1]["count"] == 0:
         walk = walk[:-1]
     for d in reversed(walk):
         if d["count"] > 0:
@@ -175,6 +173,11 @@ def main():
     days = fetch_graphql()
     source = "GraphQL (includes private contributions)"
     if days is None:
+        if os.environ.get("REQUIRE_TOKEN") == "1":
+            raise SystemExit(
+                "No valid GITHUB_TOKEN for " + USERNAME + ". "
+                "Set the PROFILE_TOKEN secret so private contributions are included."
+            )
         days = parse_days(fetch_html())
         source = "public HTML (public contributions only)"
     stats = compute_stats(days)
