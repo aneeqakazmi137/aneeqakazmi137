@@ -1,7 +1,12 @@
 """
-Fetches the public contribution calendar for GITHUB_USERNAME and writes
-data/contributions.json. Uses GitHub's public HTML fragment endpoint —
-no token, no GraphQL API, no rate-limited third-party service.
+Fetches the contribution calendar for GITHUB_USERNAME and writes
+data/contributions.json.
+
+When a GitHub token is available (GITHUB_TOKEN or GH_TOKEN) and belongs to
+GITHUB_USERNAME, the GraphQL API is used so private contributions are
+included — this matches the profile contribution graph. Without a matching
+token, the script falls back to GitHub's public HTML fragment, which only
+shows public contributions.
 """
 import json
 import os
@@ -12,8 +17,70 @@ import requests
 from bs4 import BeautifulSoup
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "aneeqakazmi137")
+TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
 URL = f"https://github.com/users/{USERNAME}/contributions"
 OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "contributions.json")
+
+LEVELS = {
+    "NONE": 0,
+    "FIRST_QUARTILE": 1,
+    "SECOND_QUARTILE": 2,
+    "THIRD_QUARTILE": 3,
+    "FOURTH_QUARTILE": 4,
+}
+
+GRAPHQL_QUERY = """
+query {
+  viewer {
+    login
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            date
+            contributionCount
+            contributionLevel
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def fetch_graphql():
+    """Return days from the authenticated GraphQL API, or None if unavailable."""
+    if not TOKEN:
+        return None
+    try:
+        resp = requests.post(
+            "https://api.github.com/graphql",
+            json={"query": GRAPHQL_QUERY},
+            headers={"Authorization": f"Bearer {TOKEN}", "User-Agent": "Mozilla/5.0"},
+            timeout=20,
+        )
+        resp.raise_for_status()
+        viewer = resp.json().get("data", {}).get("viewer")
+    except (requests.RequestException, ValueError):
+        return None
+    if not viewer or viewer.get("login", "").lower() != USERNAME.lower():
+        # Token belongs to another account (e.g. github-actions bot) -> fall back.
+        return None
+    weeks = viewer["contributionsCollection"]["contributionCalendar"]["weeks"]
+    days = []
+    for week in weeks:
+        for d in week["contributionDays"]:
+            days.append(
+                {
+                    "date": d["date"],
+                    "level": LEVELS.get(d["contributionLevel"], 0),
+                    "count": int(d["contributionCount"]),
+                }
+            )
+    days.sort(key=lambda x: x["date"])
+    return days or None
 
 
 def fetch_html():
@@ -47,40 +114,69 @@ def parse_days(html):
 
 
 def compute_stats(days):
-    total = sum(d["count"] for d in days)
+    today = date.today().isoformat()
+    # Drop future days (e.g. the last column of the calendar can extend past today).
+    past = [d for d in days if d["date"] <= today]
+    if not past:
+        past = days
 
-    # current streak: consecutive days with count > 0, walking back from today
+    total = sum(d["count"] for d in past)
+
+    # current streak: consecutive days with count > 0 ending today or yesterday
     current_streak = 0
-    for d in reversed(days):
+    current_start = None
+    current_end = None
+    walk = list(past)
+    if walk and walk[-1]["count"] == 0 and walk[-1]["date"] == today:
+        walk = walk[:-1]
+    for d in reversed(walk):
         if d["count"] > 0:
             current_streak += 1
+            current_start = d["date"]
+            if current_end is None:
+                current_end = d["date"]
         else:
             break
 
     # longest streak anywhere in the window
     longest_streak = 0
+    longest_start = None
+    longest_end = None
     running = 0
-    for d in days:
+    run_start = None
+    for d in past:
         if d["count"] > 0:
             running += 1
-            longest_streak = max(longest_streak, running)
+            if running == 1:
+                run_start = d["date"]
+            if running > longest_streak:
+                longest_streak = running
+                longest_start = run_start
+                longest_end = d["date"]
         else:
             running = 0
 
-    best_day = max(days, key=lambda x: x["count"]) if days else None
+    best_day = max(past, key=lambda x: x["count"]) if past else None
 
     return {
         "total_contributions": total,
         "current_streak": current_streak,
+        "current_streak_start": current_start,
+        "current_streak_end": current_end,
         "longest_streak": longest_streak,
+        "longest_streak_start": longest_start,
+        "longest_streak_end": longest_end,
         "best_day": best_day,
         "generated_on": date.today().isoformat(),
     }
 
 
 def main():
-    html = fetch_html()
-    days = parse_days(html)
+    days = fetch_graphql()
+    source = "GraphQL (includes private contributions)"
+    if days is None:
+        days = parse_days(fetch_html())
+        source = "public HTML (public contributions only)"
     stats = compute_stats(days)
 
     payload = {"username": USERNAME, "days": days, "stats": stats}
@@ -89,6 +185,7 @@ def main():
     with open(OUT_PATH, "w") as f:
         json.dump(payload, f, indent=2)
 
+    print(f"Source: {source}")
     print(f"Wrote {len(days)} days, {stats['total_contributions']} total contributions -> {OUT_PATH}")
 
 

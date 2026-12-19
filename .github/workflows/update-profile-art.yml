@@ -16,4 +16,13 @@ jobs:
           python-version: "3.11"
       - run: pip install -r scripts/requirements.txt
       - run: GITHUB_USERNAME=aneeqakazmi137 python scripts/fetch_contributions.py
+        env:
+          # Needs a personal access token stored as PROFILE_TOKEN to include
+          # private contributions. Without it the script falls back to public data.
+          GITHUB_TOKEN: ${{ secrets.PROFILE_TOKEN }}
       - run: python scripts/render_heatmap_svg.py
+      - run: python scripts/render_streak_svg.py
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: refresh contribution graph [skip ci]"
+          file_pattern: "data/contributions.json contrib-heatmap.svg streak-card.svg"

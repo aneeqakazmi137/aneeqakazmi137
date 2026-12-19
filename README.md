@@ -112,7 +112,7 @@
 <p align="center">
   <img src="./info-card.svg" width="450" alt="Info card" />
   &nbsp;
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=aneeqakazmi137&theme=tokyonight&background=00000000&border=724972&stroke=724972&ring=B199DB&fire=B199DB&currStreakNum=E9CCD3&sideNums=B199DB" width="450" alt="GitHub Streak" />
+  <img src="./streak-card.svg" width="450" alt="GitHub Streak" />
 </p>
 
 <br><br>
