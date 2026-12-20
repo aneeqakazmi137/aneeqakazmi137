@@ -118,7 +118,7 @@
     },
     {
       "date": "2026-01-13",
-      "level": 1,
+      "level": 2,
       "count": 5
     },
     {
@@ -348,7 +348,7 @@
     },
     {
       "date": "2026-02-28",
-      "level": 3,
+      "level": 4,
       "count": 28
     },
     {
@@ -1128,12 +1128,12 @@
     },
     {
       "date": "2026-08-03",
-      "level": 2,
+      "level": 4,
       "count": 13
     },
     {
       "date": "2026-08-04",
-      "level": 3,
+      "level": 4,
       "count": 33
     },
     {
@@ -1233,12 +1233,12 @@
     },
     {
       "date": "2026-08-24",
-      "level": 1,
+      "level": 3,
       "count": 11
     },
     {
       "date": "2026-08-25",
-      "level": 1,
+      "level": 3,
       "count": 11
     },
     {
@@ -1298,7 +1298,7 @@
     },
     {
       "date": "2026-09-06",
-      "level": 1,
+      "level": 2,
       "count": 7
     },
     {
@@ -1323,7 +1323,7 @@
     },
     {
       "date": "2026-09-11",
-      "level": 1,
+      "level": 2,
       "count": 5
     },
     {
@@ -1343,7 +1343,7 @@
     },
     {
       "date": "2026-09-15",
-      "level": 1,
+      "level": 2,
       "count": 5
     },
     {
@@ -1783,12 +1783,12 @@
     },
     {
       "date": "2026-12-12",
-      "level": 2,
+      "level": 4,
       "count": 16
     },
     {
       "date": "2026-12-13",
-      "level": 1,
+      "level": 2,
       "count": 7
     },
     {
@@ -1818,17 +1818,17 @@
     },
     {
       "date": "2026-12-19",
-      "level": 1,
+      "level": 2,
       "count": 8
     },
     {
       "date": "2026-12-20",
       "level": 4,
-      "count": 50
+      "count": 58
     }
   ],
   "stats": {
-    "total_contributions": 346,
+    "total_contributions": 354,
     "current_streak": 2,
     "current_streak_start": "2026-12-19",
     "current_streak_end": "2026-12-20",
@@ -1838,7 +1838,7 @@
     "best_day": {
       "date": "2026-12-20",
       "level": 4,
-      "count": 50
+      "count": 58
     },
     "generated_on": "2026-12-20"
   }
